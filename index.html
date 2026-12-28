@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Top Formula Cup – Tjust IF Ungdom</title>
+  <!-- Enda externa skript: Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --tjust: #a92831;
+      --tjust-dark: #8b1e26;
+      --tjust-light: #fdf2f2;
+      --tjust-border: #f5d0d3;
+      --gold: #f5c542;
+      --gold-dark: #b8840f;
+      --gold-light: #fef9e7;
+      --silver: #94a3b8;
+      --silver-light: #f1f5f9;
+      --bronze: #c08457;
+      --bronze-light: #fbf3ec;
+      --green: #16a34a;
+      --green-light: #f0fdf4;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
+      --radius: 12px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-top {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      cursor: pointer;
+    }
+
+    .brand-logo { width: 44px; height: 48px; flex-shrink: 0; }
+    .brand-text h1 { font-size: 1.25rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; line-height: 1.15; }
+    .brand-text p { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+
+    .header-badges { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .badge-tjust { background: var(--tjust-light); border-color: var(--tjust-border); color: var(--tjust); }
+    .badge-gold { background: var(--gold-light); border-color: rgba(245, 197, 66, 0.75); color: #855c06; }
+    .badge-live { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+    .badge-sync-ok { background: var(--green-light); border-color: #bbf7d0; color: var(--green); }
+    .badge-sync-local { background: var(--amber-light); border-color: #fde68a; color: var(--amber); }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-red { background: #dc2626; animation: pulse 1.5s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Navigation Tabs */
+    .nav-bar { background: var(--surface); border-top: 1px solid var(--border); }
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .nav-inner::-webkit-scrollbar { display: none; }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .nav-btn:hover { color: var(--tjust); background: var(--tjust-light); }
+    .nav-btn.active { color: var(--tjust); border-bottom-color: var(--tjust); }
+    .nav-btn.nav-bigscreen { margin-left: auto; color: var(--tjust); }
+
+    /* Info Strip */
+    .info-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    /* Main Content */
+    .container { max-width: 1200px; width: 100%; margin: 0 auto; padding: 1.5rem 1rem 3rem; flex: 1; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    .section-header h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    .section-header p { font-size: 0.875rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .card-header {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .card-header h3 { font-size: 1rem; font-weight: 700; }
+    .card-body { padding: 1.1rem; }
+
+    /* Inputs & Filters */
+    .filters { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    select, input[type="text"], input[type="email"], input[type="password"], textarea {
+      font-family: inherit;
+      font-size: 0.875rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--tjust);
+      box-shadow: 0 0 0 3px rgba(169, 40, 49, 0.12);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--tjust); color: #fff; }
+    .btn-primary:hover { background: var(--tjust-dark); }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-secondary:hover { background: var(--surface-alt); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+    .btn-score {
+      width: 30px; height: 30px; padding: 0; font-size: 1rem; font-weight: 800;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--surface-alt);
+      color: var(--text); cursor: pointer;
+    }
+    .btn-score:hover { background: var(--tjust); color: #fff; border-color: var(--tjust); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th, td { padding: 0.62rem 0.65rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted); background: var(--surface-alt);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .pos-1 { border-left: 4px solid var(--gold); background: var(--gold-light); }
+    .pos-2 { border-left: 4px solid var(--silver); background: var(--silver-light); }
+    .pos-3 { border-left: 4px solid var(--bronze); background: var(--bronze-light); }
+
+    /* Match Rows */
+    .match-list { display: flex; flex-direction: column; gap: 0.6rem; }
+    .match-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      display: grid;
+      grid-template-columns: 120px 1fr 90px 1fr 95px;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .match-row.is-live { border-color: var(--tjust); background: var(--tjust-light); }
+    .match-meta { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+    .match-time { font-size: 0.95rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .match-team { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+    .match-team.home { text-align: right; }
+    .match-team.away { text-align: left; }
+    .match-score {
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.35rem 0.5rem; text-align: center; font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums;
+    }
+    .match-row.is-live .match-score { background: var(--tjust); color: #fff; border-color: var(--tjust); }
+    .match-status { text-align: right; }
+
+    @media (max-width: 720px) {
+      .match-row { grid-template-columns: 1fr auto; gap: 0.45rem; }
+      .match-team.home, .match-team.away { text-align: left; }
+      .match-score { grid-column: 2; grid-row: 2 / 4; min-width: 68px; }
+      .match-status { grid-column: 2; grid-row: 1; }
+    }
+
+    /* Timeline */
+    .timeline { display: flex; flex-direction: column; gap: 0.75rem; }
+    .timeline-item {
+      background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--tjust);
+      border-radius: 10px; padding: 1rem 1.25rem; display: flex; gap: 1.25rem; align-items: flex-start;
+    }
+    .timeline-time { font-size: 1.15rem; font-weight: 800; color: var(--tjust); font-variant-numeric: tabular-nums; min-width: 65px; }
+
+    .locker-tag {
+      display: inline-block; background: var(--tjust-light); color: var(--tjust);
+      border: 1px solid var(--tjust-border); font-weight: 700; font-size: 0.75rem; padding: 0.2rem 0.55rem; border-radius: 999px;
+    }
+    .lunch-discount {
+      display: inline-block; background: var(--gold-light); border: 1px solid rgba(245, 197, 66, 0.7);
+      color: #855c06; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; margin-bottom: 0.5rem;
+    }
+
+    /* Admin */
+    .login-box { max-width: 400px; margin: 2rem auto; }
+    .admin-subnav {
+      display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem; border-bottom: 1px solid var(--border);
+    }
+    .admin-sub-pane { display: none; }
+    .admin-sub-pane.active { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; align-items: end; }
+    .field label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.25rem; }
+    .field input, .field select, .field textarea { width: 100%; }
+
+    .admin-match-row {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.85rem 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+    }
+    .score-control { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+    /* Big Screen Overlay */
+    .bigscreen {
+      display: none; position: fixed; inset: 0; z-index: 100; background: var(--bg); flex-direction: column; overflow-y: auto;
+    }
+    .bigscreen.active { display: flex; }
+    .bs-header {
+      background: var(--tjust); color: #fff; padding: 1rem 1.75rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; box-shadow: var(--shadow-md);
+    }
+    .bs-clock { font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+    .bs-body { padding: 1.5rem 1.75rem; display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.5rem; flex: 1; }
+    @media (max-width: 960px) { .bs-body { grid-template-columns: 1fr; } }
+    .bs-match-card {
+      background: var(--surface); border: 2px solid var(--border); border-radius: 14px;
+      padding: 1rem 1.25rem; margin-bottom: 0.75rem; display: grid;
+      grid-template-columns: 95px 1fr 105px 1fr; align-items: center; gap: 0.75rem; font-size: 1.2rem; font-weight: 700;
+    }
+    .bs-match-card.is-live { border-color: var(--tjust); background: var(--tjust-light); }
+    .bs-score {
+      background: var(--tjust); color: #fff; border-radius: 10px; padding: 0.4rem;
+      text-align: center; font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+
+    /* Confirm Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      z-index: 150; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      background: var(--surface); border-radius: 14px; max-width: 420px; width: 100%;
+      padding: 1.5rem; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 1.25rem; right: 1.25rem; background: #0f172a; color: #fff;
+      padding: 0.7rem 1.1rem; border-radius: 10px; font-size: 0.875rem; font-weight: 600;
+      box-shadow: var(--shadow-md); z-index: 200; opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: all 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      text-align: center; padding: 1.5rem 1rem; font-size: 0.8rem; color: var(--text-muted);
+      border-top: 1px solid var(--border); background: var(--surface);
+    }
+
+    .mt-1 { margin-top: 0.5rem; }
+    .mt-2 { margin-top: 1rem; }
+    .mt-3 { margin-top: 1.5rem; }
+    .mb-2 { margin-bottom: 1rem; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .gap-1 { gap: 0.5rem; }
+    .justify-between { justify-content: space-between; }
+    .flex-wrap { flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand" onclick="switchTab('schedule')">
+        <svg class="brand-logo" viewBox="0 0 100 112" xmlns="http://www.w3.org/2000/svg" aria-label="Tjust IF">
+          <path d="M50 4 C65 12 80 12 92 10 C95 45 92 84 50 108 C8 84 5 45 8 10 C20 12 35 12 50 4 Z"
+                fill="#a92831" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
+          <text x="50" y="34" text-anchor="middle" fill="#ffffff" font-family="Arial Black, sans-serif" font-size="13" font-weight="900">TJUST IF</text>
+          <polygon points="50,42 54,51 64,50 58,58 64,66 54,65 50,74 46,65 36,66 42,58 36,50 46,51"
+                   fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/>
+          <text x="50" y="92" text-anchor="middle" fill="#f5c542" font-family="Arial, sans-serif" font-size="9" font-weight="800">UNGDOM</text>
+        </svg>
+        <div class="brand-text">
+          <h1>Top Formula Cup</h1>
+          <p>Tjust IF Ungdom &bull; Sponsrad av Top Formula</p>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <span class="badge badge-gold">&#9889; Top Formula</span>
+        <span id="sync-badge" class="badge badge-sync-local"><span id="sync-dot" class="dot dot-amber"></span> <span id="sync-text">Lokal</span></span>
+        <span id="badge-live" class="badge badge-live"><span class="dot dot-red"></span> <span id="live-count-text">0 pågår</span></span>
+        <span id="header-clock" class="badge tabular">--:--</span>
+      </div>
+    </div>
+
+    <nav class="nav-bar" aria-label="Huvudmeny">
+      <div class="nav-inner">
+        <button class="nav-btn active" data-tab="schedule" onclick="switchTab('schedule')">Spelschema &amp; Tabeller</button>
+        <button class="nav-btn" data-tab="program" onclick="switchTab('program')">Program för dagen</button>
+        <button class="nav-btn" data-tab="lockers" onclick="switchTab('lockers')">Omklädningsrum</button>
+        <button class="nav-btn" data-tab="lunch" onclick="switchTab('lunch')">Lunch &amp; Erbjudanden</button>
+        <button class="nav-btn nav-bigscreen" onclick="toggleBigScreen(true)">&#128250; Storskärmsvy</button>
+        <button class="nav-btn" data-tab="admin" onclick="switchTab('admin')">&#128274; Admin</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container">
+
+    <!-- 1. Spelschema & Tabeller -->
+    <section id="tab-schedule" class="tab-pane active">
+      <div id="info-strip" class="info-strip">
+        <div><strong>Cupformat:</strong> <span id="info-format">7v7 &bull; 2&times;15 min</span></div>
+        <div><strong>Slutspel:</strong> <span id="info-playoff">A-slutspel</span></div>
+        <div style="color:var(--text-muted);">Tidsformat: 24h (HH:mm)</div>
+      </div>
+
+      <div class="section-header">
+        <div>
+          <h2>Spelschema &amp; Tabeller</h2>
+          <p>Resultat och tabeller uppdateras automatiskt i realtid.</p>
+        </div>
+        <div class="filters">
+          <select id="filter-group" onchange="renderSchedule()" aria-label="Filtrera grupp"></select>
+          <select id="filter-team" onchange="renderSchedule()" aria-label="Filtrera lag"></select>
+          <select id="filter-pitch" onchange="renderSchedule()" aria-label="Filtrera plan"></select>
+        </div>
+      </div>
+
+      <div id="standings-grid" class="grid-2 mb-2"></div>
+
+      <div class="section-header mt-3">
+        <div>
+          <h2>Matcher</h2>
+          <p id="match-count-label">Visar matcher</p>
+        </div>
+      </div>
+      <div id="match-list" class="match-list"></div>
+    </section>
+
+    <!-- 2. Program för dagen -->
+    <section id="tab-program" class="tab-pane">
+      <div class="section-header">
+        <div>
+          <h2>Program för dagen</h2>
+          <p>Hålltider i 24-timmarsformat (HH:mm) för ledare, spelare och publik.</p>
+        </div>
+      </div>
+      <div id="program-list" class="timeline"></div>
+    </section>
+
+    <!-- 3. Omklädningsrum -->
+    <section id="tab-lockers" class="tab-pane">
+      <div class="section-header">
+        <div>
+          <h2>Omklädningsrum</h2>
+          <p>Tilldelning av omklädningsrum per lag under cupdagen.</p>
+        </div>
+      </div>
+      <div id="locker-grid" class="grid-auto"></div>
+    </section>
+
+    <!-- 4. Lunch & Erbjudanden -->
+    <section id="tab-lunch" class="tab-pane">
+      <div class="section-header">
+        <div>
+          <h2>Lunch &amp; Erbjudanden</h2>
+          <p>Exklusiva cuperbjudanden från lokala restauranger i Gamleby &amp; Västervik.</p>
+        </div>
+      </div>
+      <div id="lunch-grid" class="grid-auto"></div>
+    </section>
+
+    <!-- 5. Admin -->
+    <section id="tab-admin" class="tab-pane">
+      <!-- Login -->
+      <div id="admin-login" class="card login-box">
+        <div class="card-header">
+          <h3>&#128274; Administratörsinloggning</h3>
+        </div>
+        <div class="card-body">
+          <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">
+            Logga in med ditt administratörskonto i Supabase för att lägga till lag, logga resultat och redigera cupen i realtid.
+          </p>
+          <form onsubmit="handleAdminLogin(event)">
+            <div class="field mb-2">
+              <label for="admin-email">E-postadress</label>
+              <input type="email" id="admin-email" placeholder="cup@tjustif.se" required autocomplete="email" />
+            </div>
+            <div class="field mb-2">
+              <label for="admin-password">Lösenord</label>
+              <input type="password" id="admin-password" placeholder="Ange lösenord" required autocomplete="current-password" />
+            </div>
+            <div id="login-error" style="color:#dc2626; font-size:0.82rem; margin-bottom:0.75rem; display:none;"></div>
+            <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%;">Logga in</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Admin Dashboard -->
+      <div id="admin-dashboard" style="display:none;">
+        <div class="section-header">
+          <div>
+            <h2>Adminpanel – Top Formula Cup</h2>
+            <p id="admin-user-label">Inloggad administratör</p>
+          </div>
+          <div class="flex gap-1 flex-wrap">
+            <button class="btn btn-success btn-sm" onclick="saveToSupabase(true)">&#9729; Spara / Publicera till databas</button>
+            <button class="btn btn-secondary btn-sm" onclick="confirmResetDemo()">Återställ demodata</button>
+            <button class="btn btn-danger btn-sm" onclick="handleAdminLogout()">Logga ut</button>
+          </div>
+        </div>
+
+        <div class="admin-subnav">
+          <button class="btn btn-primary btn-sm" data-sub="matches" onclick="switchAdminSub('matches')">Matcher &amp; Resultat</button>
+          <button class="btn btn-secondary btn-sm" data-sub="teams" onclick="switchAdminSub('teams')">Lag &amp; Omklädningsrum</button>
+          <button class="btn btn-secondary btn-sm" data-sub="program" onclick="switchAdminSub('program')">Program</button>
+          <button class="btn btn-secondary btn-sm" data-sub="lunch" onclick="switchAdminSub('lunch')">Lunch &amp; Erbjudanden</button>
+          <button class="btn btn-secondary btn-sm" data-sub="settings" onclick="switchAdminSub('settings')">&#9881; Cupinställningar</button>
+        </div>
+
+        <!-- a) Matcher & Resultat -->
+        <div id="admin-sub-matches" class="admin-sub-pane active">
+          <div class="card mb-2">
+            <div class="card-header"><h3>Lägg till ny match</h3></div>
+            <div class="card-body">
+              <form onsubmit="handleAddMatch(event)" class="form-grid">
+                <div class="field">
+                  <label>Tid (24h HH:mm)</label>
+                  <input type="text" id="new-match-time" value="12:00" placeholder="HH:mm" pattern="^\d{2}:\d{2}$" required />
+                </div>
+                <div class="field">
+                  <label>Plan</label>
+                  <select id="new-match-pitch"></select>
+                </div>
+                <div class="field">
+                  <label>Grupp / Fas</label>
+                  <select id="new-match-group"></select>
+                </div>
+                <div class="field">
+                  <label>Hemmalag</label>
+                  <select id="new-match-home"></select>
+                </div>
+                <div class="field">
+                  <label>Bortalag</label>
+                  <select id="new-match-away"></select>
+                </div>
+                <button type="submit" class="btn btn-primary">+ Lägg till match</button>
+              </form>
+            </div>
+          </div>
+          <div id="admin-matches-list" class="match-list"></div>
+        </div>
+
+        <!-- b) Lag & Omklädningsrum -->
+        <div id="admin-sub-teams" class="admin-sub-pane">
+          <div class="card mb-2">
+            <div class="card-header"><h3>Lägg till nytt lag</h3></div>
+            <div class="card-body">
+              <form onsubmit="handleAddTeam(event)" class="form-grid">
+                <div class="field">
+                  <label>Lagnamn</label>
+                  <input type="text" id="new-team-name" placeholder="T.ex. Västerviks FF Blå" required />
+                </div>
+                <div class="field">
+                  <label>Grupp</label>
+                  <select id="new-team-group"></select>
+                </div>
+                <div class="field">
+                  <label>Omklädningsrum</label>
+                  <select id="new-team-locker"></select>
+                </div>
+                <button type="submit" class="btn btn-primary">+ Lägg till lag</button>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Lagnamn</th>
+                    <th>Grupp</th>
+                    <th>Omklädningsrum</th>
+                    <th class="text-right">Åtgärd</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-teams-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- c) Program -->
+        <div id="admin-sub-program" class="admin-sub-pane">
+          <div class="card mb-2">
+            <div class="card-header"><h3>Lägg till programpunkt</h3></div>
+            <div class="card-body">
+              <form onsubmit="handleAddProgram(event)" class="form-grid">
+                <div class="field">
+                  <label>Tid (24h HH:mm)</label>
+                  <input type="text" id="new-prog-time" value="10:30" placeholder="HH:mm" pattern="^\d{2}:\d{2}$" required />
+                </div>
+                <div class="field">
+                  <label>Rubrik</label>
+                  <input type="text" id="new-prog-title" placeholder="T.ex. Paus &amp; fika" required />
+                </div>
+                <div class="field" style="grid-column: span 2;">
+                  <label>Beskrivning</label>
+                  <input type="text" id="new-prog-desc" placeholder="Kort beskrivning av aktiviteten" required />
+                </div>
+                <button type="submit" class="btn btn-primary">+ Lägg till</button>
+              </form>
+            </div>
+          </div>
+          <div id="admin-program-list" class="match-list"></div>
+        </div>
+
+        <!-- d) Lunch & Erbjudanden -->
+        <div id="admin-sub-lunch" class="admin-sub-pane">
+          <div class="card mb-2">
+            <div class="card-header"><h3>Lägg till restaurangerbjudande</h3></div>
+            <div class="card-body">
+              <form onsubmit="handleAddLunch(event)" class="form-grid">
+                <div class="field">
+                  <label>Restaurang</label>
+                  <input type="text" id="new-lunch-name" placeholder="Namn på restaurang" required />
+                </div>
+                <div class="field">
+                  <label>Rabatt / Badge</label>
+                  <input type="text" id="new-lunch-badge" placeholder="T.ex. 15% rabatt" required />
+                </div>
+                <div class="field">
+                  <label>Adress</label>
+                  <input type="text" id="new-lunch-address" placeholder="Gatuadress, ort" required />
+                </div>
+                <div class="field">
+                  <label>Öppettider (24h)</label>
+                  <input type="text" id="new-lunch-hours" placeholder="T.ex. 11:00–20:00" required />
+                </div>
+                <div class="field" style="grid-column: 1 / -1;">
+                  <label>Erbjudande</label>
+                  <input type="text" id="new-lunch-offer" placeholder="Beskrivning av cuperbjudandet" required />
+                </div>
+                <button type="submit" class="btn btn-primary">+ Lägg till erbjudande</button>
+              </form>
+            </div>
+          </div>
+          <div id="admin-lunch-list" class="match-list"></div>
+        </div>
+
+        <!-- e) Cupinställningar -->
+        <div id="admin-sub-settings" class="admin-sub-pane">
+          <div class="card mb-2">
+            <div class="card-header"><h3>Spelform, Grupper &amp; Slutspel</h3></div>
+            <div class="card-body">
+              <div class="form-grid mb-2">
+                <div class="field">
+                  <label>Spelform</label>
+                  <select id="cfg-format" onchange="updateConfig('format', this.value)">
+                    <option value="5v5">5v5</option>
+                    <option value="7v7">7v7</option>
+                    <option value="9v9">9v9</option>
+                    <option value="11v11">11v11</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Matchlängd</label>
+                  <select id="cfg-duration" onchange="updateConfig('matchDuration', this.value)">
+                    <option value="1x15">1&times;15 min</option>
+                    <option value="1x20">1&times;20 min</option>
+                    <option value="2x12">2&times;12 min</option>
+                    <option value="2x15">2&times;15 min</option>
+                    <option value="2x20">2&times;20 min</option>
+                    <option value="2x25">2&times;25 min</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Starttid (24h HH:mm)</label>
+                  <input type="text" id="cfg-start-time" onchange="updateConfig('startTime', this.value)" placeholder="09:00" />
+                </div>
+                <div class="field">
+                  <label>Paus mellan matcher (min)</label>
+                  <input type="text" id="cfg-pause" onchange="updateConfig('pauseMinutes', parseInt(this.value,10) || 10)" placeholder="10" />
+                </div>
+                <div class="field">
+                  <label>Antal grupper</label>
+                  <select id="cfg-groups" onchange="updateConfig('numGroups', parseInt(this.value,10))">
+                    <option value="1">1 grupp (A)</option>
+                    <option value="2">2 grupper (A–B)</option>
+                    <option value="3">3 grupper (A–C)</option>
+                    <option value="4">4 grupper (A–D)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Slutspelsformat</label>
+                  <select id="cfg-playoff" onchange="updateConfig('playoffFormat', this.value)">
+                    <option value="none">Inget slutspel</option>
+                    <option value="a_playoff">A-slutspel (Semi + Final)</option>
+                    <option value="ab_playoff">A- &amp; B-slutspel</option>
+                    <option value="direct_final">Rak final</option>
+                    <option value="bronze_final">Bronsmatch + Final</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="background: var(--gold-light); border: 1px solid rgba(245,197,66,0.7); border-radius: 10px; padding: 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+                <div>
+                  <strong style="font-size:0.95rem;">Autogenerera gruppspel &amp; slutspel</strong>
+                  <p style="font-size:0.8rem; color:#475569;">Skapar automatiskt ett nytt spelschema utifrån nuvarande lag, grupper, planer, starttid och slutspelsformat.</p>
+                </div>
+                <button class="btn btn-primary" onclick="confirmGenerateSchedule()">Autogenerera spelschema</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><h3>Hantera Planer</h3></div>
+              <div class="card-body">
+                <form onsubmit="handleAddPitch(event)" class="flex gap-1 mb-2">
+                  <input type="text" id="new-pitch-name" placeholder="T.ex. Plan 4" required style="flex:1;" />
+                  <button type="submit" class="btn btn-primary btn-sm">+ Lägg till</button>
+                </form>
+                <div id="cfg-pitches-list" class="match-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3>Hantera Omklädningsrum</h3></div>
+              <div class="card-body">
+                <form onsubmit="handleAddLocker(event)" class="flex gap-1 mb-2">
+                  <input type="text" id="new-locker-name" placeholder="T.ex. Omkl. 7" required style="flex:1;" />
+                  <button type="submit" class="btn btn-primary btn-sm">+ Lägg till</button>
+                </form>
+                <div id="cfg-lockers-list" class="match-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Big Screen Live Overlay -->
+  <div id="bigscreen-overlay" class="bigscreen" role="dialog" aria-label="Storskärmsvy">
+    <div class="bs-header">
+      <div class="flex items-center gap-1">
+        <svg width="42" height="46" viewBox="0 0 100 112" xmlns="http://www.w3.org/2000/svg" aria-label="Tjust IF">
+          <path d="M50 4 C65 12 80 12 92 10 C95 45 92 84 50 108 C8 84 5 45 8 10 C20 12 35 12 50 4 Z"
+                fill="#8b1e26" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+          <text x="50" y="34" text-anchor="middle" fill="#ffffff" font-family="Arial Black, sans-serif" font-size="13" font-weight="900">TJUST IF</text>
+          <polygon points="50,42 54,51 64,50 58,58 64,66 54,65 50,74 46,65 36,66 42,58 36,50 46,51"
+                   fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/>
+          <text x="50" y="92" text-anchor="middle" fill="#f5c542" font-family="Arial, sans-serif" font-size="9" font-weight="800">UNGDOM</text>
+        </svg>
+        <div>
+          <h2 style="font-size:1.75rem; font-weight:800; line-height:1.1;">Top Formula Cup &ndash; LIVE</h2>
+          <p style="font-size:0.9rem; opacity:0.9;">Tjust IF Ungdom &bull; Sponsrad av Top Formula</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <span id="bs-sync-badge" class="badge badge-sync-local" style="margin-right:0.5rem;"><span id="bs-sync-dot" class="dot dot-amber"></span> <span id="bs-sync-text">Lokal</span></span>
+        <div id="bs-clock" class="bs-clock">--:--</div>
+        <button class="btn btn-secondary" onclick="toggleBigScreen(false)" style="margin-left:1rem;">Tillbaka</button>
+      </div>
+    </div>
+    <div class="bs-body">
+      <div>
+        <h3 style="font-size:1.25rem; font-weight:800; margin-bottom:0.75rem; color:var(--tjust);">Pågående &amp; Kommande Matcher</h3>
+        <div id="bs-matches"></div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h3 id="bs-table-title" style="font-size:1.25rem; font-weight:800; color:var(--tjust);">Grupp A</h3>
+          <div id="bs-dots" class="flex gap-1"></div>
+        </div>
+        <div id="bs-table" class="card"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (no alert/confirm) -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="confirm-title" style="font-size:1.1rem; font-weight:800; margin-bottom:0.5rem;">Bekräfta</h3>
+      <p id="confirm-message" style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.25rem;"></p>
+      <div class="flex gap-1" style="justify-content:flex-end;">
+        <button class="btn btn-secondary btn-sm" onclick="closeConfirmModal()">Avbryt</button>
+        <button id="confirm-ok-btn" class="btn btn-primary btn-sm">Bekräfta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <footer>
+    <strong>Top Formula Cup</strong> &bull; Arrangör: Tjust IF Ungdom &bull; Huvudsponsor: Top Formula
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // SUPABASE-KONFIGURATION (Realtid + Auth)
+      // =====================================================================
+      const SUPABASE_URL = 'https://pitpqbccpbmdwluepzjs.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_FupaRGw1qvcWIIfKdOQGOw_7p_p4tHu';
+      const STORAGE_KEY = 'top_formula_cup_state_v2';
+      const GROUP_LETTERS = ['A', 'B', 'C', 'D'];
+
+      const PLAYOFF_LABELS = {
+        none: 'Inget slutspel',
+        a_playoff: 'A-slutspel',
+        ab_playoff: 'A- & B-slutspel',
+        direct_final: 'Rak final',
+        bronze_final: 'Bronsmatch + Final'
+      };
+
+      const DEFAULT_STATE = {
+        config: {
+          format: '7v7',
+          matchDuration: '2x15',
+          startTime: '09:00',
+          pauseMinutes: 10,
+          numGroups: 2,
+          playoffFormat: 'a_playoff',
+          pitches: ['Plan 1', 'Plan 2', 'Plan 3'],
+          lockers: ['Omkl. 1', 'Omkl. 2', 'Omkl. 3', 'Omkl. 4', 'Omkl. 5', 'Omkl. 6']
+        },
+        teams: [
+          { id: 't1', name: 'Tjust IF', group: 'A', locker: 'Omkl. 1' },
+          { id: 't2', name: 'Gamleby FF', group: 'A', locker: 'Omkl. 2' },
+          { id: 't3', name: 'Västerviks FF', group: 'A', locker: 'Omkl. 3' },
+          { id: 't4', name: 'Vimmerby IF', group: 'A', locker: 'Omkl. 4' },
+          { id: 't5', name: 'Södra Vi IF', group: 'A', locker: 'Omkl. 5' },
+          { id: 't6', name: 'Överums IK', group: 'B', locker: 'Omkl. 1' },
+          { id: 't7', name: 'Ankarsrums IS', group: 'B', locker: 'Omkl. 2' },
+          { id: 't8', name: 'Gunnebo IF', group: 'B', locker: 'Omkl. 3' },
+          { id: 't9', name: 'Loftahammars IF', group: 'B', locker: 'Omkl. 4' },
+          { id: 't10', name: 'Hjorteds GoIF', group: 'B', locker: 'Omkl. 6' }
+        ],
+        matches: [
+          { id: 'm1', time: '09:00', pitch: 'Plan 1', group: 'A', home: 'Tjust IF', away: 'Gamleby FF', homeScore: 2, awayScore: 1, status: 'Slut' },
+          { id: 'm2', time: '09:00', pitch: 'Plan 2', group: 'B', home: 'Överums IK', away: 'Ankarsrums IS', homeScore: 1, awayScore: 1, status: 'Slut' },
+          { id: 'm3', time: '09:45', pitch: 'Plan 1', group: 'A', home: 'Västerviks FF', away: 'Vimmerby IF', homeScore: 3, awayScore: 0, status: 'Slut' },
+          { id: 'm4', time: '09:45', pitch: 'Plan 2', group: 'B', home: 'Gunnebo IF', away: 'Loftahammars IF', homeScore: 0, awayScore: 2, status: 'Slut' },
+          { id: 'm5', time: '10:30', pitch: 'Plan 1', group: 'A', home: 'Tjust IF', away: 'Södra Vi IF', homeScore: 1, awayScore: 0, status: 'Pågår' },
+          { id: 'm6', time: '10:30', pitch: 'Plan 2', group: 'B', home: 'Överums IK', away: 'Hjorteds GoIF', homeScore: 2, awayScore: 1, status: 'Pågår' },
+          { id: 'm7', time: '11:15', pitch: 'Plan 1', group: 'A', home: 'Gamleby FF', away: 'Västerviks FF', homeScore: 0, awayScore: 0, status: 'Kommande' },
+          { id: 'm8', time: '11:15', pitch: 'Plan 2', group: 'B', home: 'Ankarsrums IS', away: 'Gunnebo IF', homeScore: 0, awayScore: 0, status: 'Kommande' },
+          { id: 'm9', time: '14:30', pitch: 'Plan 1', group: 'Slutspel', home: '1:a Grupp A', away: '2:a Grupp B', homeScore: 0, awayScore: 0, status: 'Kommande' },
+          { id: 'm10', time: '14:30', pitch: 'Plan 2', group: 'Slutspel', home: '1:a Grupp B', away: '2:a Grupp A', homeScore: 0, awayScore: 0, status: 'Kommande' },
+          { id: 'm11', time: '15:30', pitch: 'Plan 1', group: 'Slutspel', home: 'Vinnare Semi 1', away: 'Vinnare Semi 2', homeScore: 0, awayScore: 0, status: 'Kommande' }
+        ],
+        program: [
+          { id: 'p1', time: '08:00', title: 'Incheckning & ledarträff', desc: 'Anmälan vid sekretariatet och utdelning av cupmaterial.' },
+          { id: 'p2', time: '09:00', title: 'Cupstart & första omgången', desc: 'Avspark på Plan 1–3 för gruppspelets inledande matcher.' },
+          { id: 'p3', time: '11:30', title: 'Lunchpaus', desc: 'Passa på att besöka våra lokala partnerrestauranger med cuperbjudande.' },
+          { id: 'p4', time: '14:30', title: 'Slutspel', desc: 'Semifinaler och placeringsmatcher drar igång.' },
+          { id: 'p5', time: '15:30', title: 'Final i Top Formula Cup', desc: 'Finalmatch på Plan 1.' },
+          { id: 'p6', time: '16:30', title: 'Prisutdelning', desc: 'Pokal, medaljer och priser från Top Formula till alla deltagare.' }
+        ],
+        lunch: [
+          { id: 'l1', name: 'Pizzeria Gamleby', badge: '15% rabatt', address: 'Storgatan 12, Gamleby', hours: '11:00–21:00', offer: 'Gäller alla pizzor och sallader för spelare, ledare och föräldrar mot uppvisande av cuparmband.' },
+          { id: 'l2', name: 'Restaurang Tjust Kök', badge: 'Cupmeny 99 kr', address: 'Torget 4, Gamleby', hours: '11:00–19:00', offer: 'Dagens husman inklusive dryck och salladsbuffé. Snabb servering för lag.' },
+          { id: 'l3', name: 'Västerviks Burger Bar', badge: 'Fri läsk & pommes', address: 'Brunnsgatan 22, Västervik', hours: '11:30–22:00', offer: 'Köp en hamburgare och få pommes frites och dryck på köpet under cuphelgen.' },
+          { id: 'l4', name: 'Hamncaféet Gamleby', badge: 'Lagfika 25 kr/pers', address: 'Hamngatan 1, Gamleby', hours: '09:00–18:00', offer: 'Kaffe/festis och nybakad bulle för hela laget mellan matcherna.' }
+        ]
+      };
+
+      // State & Supabase client
+      let supabaseClient = null;
+      let appState = loadLocalBackup();
+      let currentUser = null;
+      let bsGroup = 'A';
+      let bsRotateTimer = null;
+      let confirmCallback = null;
+
+      function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+      function loadLocalBackup() {
+        try {
+          if (window.localStorage) {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed.config && Array.isArray(parsed.teams) && Array.isArray(parsed.matches)) {
+                return parsed;
+              }
+            }
+          }
+        } catch (e) { /* sandbox safe */ }
+        return clone(DEFAULT_STATE);
+      }
+
+      function saveLocalBackup() {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          }
+        } catch (e) { /* sandbox safe */ }
+      }
+
+      function setSyncStatus(isLive, label) {
+        const pairs = [
+          ['sync-badge', 'sync-dot', 'sync-text'],
+          ['bs-sync-badge', 'bs-sync-dot', 'bs-sync-text']
+        ];
+        pairs.forEach(function (ids) {
+          const badge = document.getElementById(ids[0]);
+          const dot = document.getElementById(ids[1]);
+          const txt = document.getElementById(ids[2]);
+          if (!badge || !dot || !txt) return;
+          badge.className = 'badge ' + (isLive ? 'badge-sync-ok' : 'badge-sync-local');
+          dot.className = 'dot ' + (isLive ? 'dot-green' : 'dot-amber');
+          txt.textContent = label || (isLive ? 'Live' : 'Lokal');
+        });
+      }
+
+      async function initSupabase() {
+        try {
+          if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+            setSyncStatus(false, 'Lokal');
+            return;
+          }
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+          // Lyssna på Auth-ändringar
+          supabaseClient.auth.onAuthStateChange(function (_event, session) {
+            currentUser = session ? session.user : null;
+            updateAdminAuthUI();
+          });
+
+          // Kontrollera befintlig session
+          const sessionRes = await supabaseClient.auth.getSession();
+          if (sessionRes && sessionRes.data && sessionRes.data.session) {
+            currentUser = sessionRes.data.session.user;
+            updateAdminAuthUI();
+          }
+
+          // Hämta initial cupdata
+          const { data, error } = await supabaseClient
+            .from('cup_state')
+            .select('data')
+            .eq('id', 'main')
+            .maybeSingle();
+
+          if (!error && data && data.data && data.data.config) {
+            appState = data.data;
+            saveLocalBackup();
+            refreshAll();
+            setSyncStatus(true, 'Live');
+          } else if (!error && !data) {
+            // Tabellen finns men raden 'main' är inte skapad ännu
+            setSyncStatus(true, 'Live');
+          } else {
+            setSyncStatus(false, 'Lokal');
+          }
+
+          // Prenumerera på realtidsuppdateringar
+          supabaseClient
+            .channel('cup_state_live')
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'cup_state', filter: 'id=eq.main' },
+              function (payload) {
+                if (payload && payload.new && payload.new.data && payload.new.data.config) {
+                  appState = payload.new.data;
+                  saveLocalBackup();
+                  refreshAll();
+                  setSyncStatus(true, 'Live');
+                }
+              }
+            )
+            .subscribe(function (status) {
+              if (status === 'SUBSCRIBED') {
+                setSyncStatus(true, 'Live');
+              }
+            });
+        } catch (err) {
+          console.warn('Supabase körs i lokalt fallback-läge:', err);
+          setSyncStatus(false, 'Lokal');
+        }
+      }
+
+      window.saveToSupabase = async function (showSuccessToast) {
+        saveLocalBackup();
+        if (!supabaseClient || !currentUser) {
+          if (showSuccessToast) showToast('Sparat lokalt (logga in för att publicera till databas).');
+          return;
+        }
+        try {
+          const { error } = await supabaseClient
+            .from('cup_state')
+            .upsert({
+              id: 'main',
+              data: appState,
+              updated_at: new Date().toISOString()
+            });
+          if (error) {
+            console.error('Fel vid sparning till Supabase:', error);
+            showToast('Kunde inte spara till databas: ' + error.message);
+            setSyncStatus(false, 'Lokal');
+          } else {
+            setSyncStatus(true, 'Live');
+            if (showSuccessToast) showToast('Publicerat till databasen och synkat i realtid!');
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Nätverksfel vid sparning.');
+        }
+      };
+
+      function persist() {
+        saveLocalBackup();
+        if (supabaseClient && currentUser) {
+          window.saveToSupabase(false);
+        }
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getActiveGroups() {
+        const n = Math.max(1, Math.min(4, Number(appState.config.numGroups) || 2));
+        return GROUP_LETTERS.slice(0, n);
+      }
+
+      function formatClock24(date) {
+        return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+      }
+
+      function updateClocks() {
+        const now = formatClock24(new Date());
+        const hc = document.getElementById('header-clock');
+        const bc = document.getElementById('bs-clock');
+        if (hc) hc.textContent = now;
+        if (bc) bc.textContent = now;
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.add('show');
+      }
+
+      window.closeConfirmModal = function () {
+        confirmCallback = null;
+        document.getElementById('confirm-modal').classList.remove('show');
+      };
+
+      document.getElementById('confirm-ok-btn').addEventListener('click', function () {
+        const fn = confirmCallback;
+        window.closeConfirmModal();
+        if (typeof fn === 'function') fn();
+      });
+
+      // Navigation
+      window.switchTab = function (tabName) {
+        document.querySelectorAll('.tab-pane').forEach(function (el) {
+          el.classList.toggle('active', el.id === 'tab-' + tabName);
+        });
+        document.querySelectorAll('.nav-btn[data-tab]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+        });
+      };
+
+      window.switchAdminSub = function (sub) {
+        document.querySelectorAll('.admin-sub-pane').forEach(function (el) {
+          el.classList.toggle('active', el.id === 'admin-sub-' + sub);
+        });
+        document.querySelectorAll('.admin-subnav button[data-sub]').forEach(function (btn) {
+          btn.className = 'btn btn-sm ' + (btn.getAttribute('data-sub') === sub ? 'btn-primary' : 'btn-secondary');
+        });
+      };
+
+      function updateAdminAuthUI() {
+        const loginBox = document.getElementById('admin-login');
+        const dash = document.getElementById('admin-dashboard');
+        const lbl = document.getElementById('admin-user-label');
+        if (currentUser) {
+          loginBox.style.display = 'none';
+          dash.style.display = 'block';
+          if (lbl) lbl.textContent = 'Inloggad som: ' + (currentUser.email || 'Administratör');
+          renderAdminPanel();
+        } else {
+          loginBox.style.display = 'block';
+          dash.style.display = 'none';
+        }
+      }
+
+      // Standings
+      function calculateStandings(group) {
+        const grpTeams = appState.teams.filter(function (t) { return t.group === group; });
+        const stats = {};
+        grpTeams.forEach(function (t) {
+          stats[t.name] = { name: t.name, played: 0, won: 0, draw: 0, lost: 0, gf: 0, ga: 0, pts: 0 };
+        });
+
+        appState.matches.forEach(function (m) {
+          if (m.group !== group) return;
+          if (m.status !== 'Slut' && m.status !== 'Pågår') return;
+          const hs = Number(m.homeScore) || 0;
+          const as = Number(m.awayScore) || 0;
+          if (stats[m.home]) {
+            stats[m.home].played++;
+            stats[m.home].gf += hs;
+            stats[m.home].ga += as;
+            if (hs > as) { stats[m.home].won++; stats[m.home].pts += 3; }
+            else if (hs === as) { stats[m.home].draw++; stats[m.home].pts += 1; }
+            else { stats[m.home].lost++; }
+          }
+          if (stats[m.away]) {
+            stats[m.away].played++;
+            stats[m.away].gf += as;
+            stats[m.away].ga += hs;
+            if (as > hs) { stats[m.away].won++; stats[m.away].pts += 3; }
+            else if (as === hs) { stats[m.away].draw++; stats[m.away].pts += 1; }
+            else { stats[m.away].lost++; }
+          }
+        });
+
+        return Object.values(stats).sort(function (a, b) {
+          if (b.pts !== a.pts) return b.pts - a.pts;
+          const diffA = a.gf - a.ga;
+          const diffB = b.gf - b.ga;
+          if (diffB !== diffA) return diffB - diffA;
+          if (b.gf !== a.gf) return b.gf - a.gf;
+          return a.name.localeCompare(b.name, 'sv');
+        });
+      }
+
+      function renderStandingsTableHtml(rows) {
+        if (!rows.length) {
+          return '<div class="card-body" style="color:var(--text-muted); font-size:0.875rem;">Inga lag i denna grupp ännu.</div>';
+        }
+        return '<div class="table-wrap"><table><thead><tr>' +
+          '<th>#</th><th>Lag</th><th class="text-center">S</th><th class="text-center">V</th>' +
+          '<th class="text-center">O</th><th class="text-center">F</th>' +
+          '<th class="text-center">GM</th><th class="text-center">IM</th><th class="text-center">MS</th><th class="text-center">P</th>' +
+          '</tr></thead><tbody>' +
+          rows.map(function (r, idx) {
+            const ms = r.gf - r.ga;
+            const cls = idx === 0 ? 'pos-1' : (idx === 1 ? 'pos-2' : (idx === 2 ? 'pos-3' : ''));
+            return '<tr class="' + cls + '">' +
+              '<td class="tabular" style="font-weight:800;">' + (idx + 1) + '</td>' +
+              '<td style="font-weight:700;">' + esc(r.name) + '</td>' +
+              '<td class="text-center tabular">' + r.played + '</td>' +
+              '<td class="text-center tabular">' + r.won + '</td>' +
+              '<td class="text-center tabular">' + r.draw + '</td>' +
+              '<td class="text-center tabular">' + r.lost + '</td>' +
+              '<td class="text-center tabular">' + r.gf + '</td>' +
+              '<td class="text-center tabular">' + r.ga + '</td>' +
+              '<td class="text-center tabular">' + (ms > 0 ? '+' + ms : ms) + '</td>' +
+              '<td class="text-center tabular" style="font-weight:800; color:var(--tjust);">' + r.pts + '</td>' +
+              '</tr>';
+          }).join('') +
+          '</tbody></table></div>';
+      }
+
+      // Renderers
+      function updateHeaderInfo() {
+        const cfg = appState.config;
+        const infoFmt = document.getElementById('info-format');
+        if (infoFmt) infoFmt.textContent = cfg.format + ' • ' + cfg.matchDuration.replace('x', '×') + ' min';
+        const infoPO = document.getElementById('info-playoff');
+        if (infoPO) infoPO.textContent = PLAYOFF_LABELS[cfg.playoffFormat] || cfg.playoffFormat;
+
+        const liveCount = appState.matches.filter(function (m) { return m.status === 'Pågår'; }).length;
+        const lc = document.getElementById('live-count-text');
+        if (lc) lc.textContent = liveCount + ' pågår';
+      }
+
+      function populateFiltersAndSelects() {
+        const groups = getActiveGroups();
+
+        const fg = document.getElementById('filter-group');
+        const prevG = fg.value || 'ALL';
+        fg.innerHTML = '<option value="ALL">Alla grupper &amp; slutspel</option>' +
+          groups.map(function (g) { return '<option value="' + g + '">Grupp ' + g + '</option>'; }).join('') +
+          '<option value="Slutspel">Slutspel</option>';
+        if (['ALL', 'Slutspel'].concat(groups).indexOf(prevG) >= 0) fg.value = prevG;
+
+        const ft = document.getElementById('filter-team');
+        const prevT = ft.value || 'ALL';
+        ft.innerHTML = '<option value="ALL">Alla lag</option>' +
+          appState.teams.map(function (t) { return '<option value="' + esc(t.name) + '">' + esc(t.name) + '</option>'; }).join('');
+        ft.value = prevT;
+
+        const fp = document.getElementById('filter-pitch');
+        const prevP = fp.value || 'ALL';
+        fp.innerHTML = '<option value="ALL">Alla planer</option>' +
+          appState.config.pitches.map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join('');
+        fp.value = prevP;
+
+        const teamOpts = appState.teams.map(function (t) {
+          return '<option value="' + esc(t.name) + '">' + esc(t.name) + '</option>';
+        }).join('');
+        const nh = document.getElementById('new-match-home');
+        const na = document.getElementById('new-match-away');
+        if (nh) nh.innerHTML = teamOpts;
+        if (na) {
+          na.innerHTML = teamOpts;
+          if (appState.teams.length > 1) na.selectedIndex = 1;
+        }
+        const np = document.getElementById('new-match-pitch');
+        if (np) np.innerHTML = appState.config.pitches.map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join('');
+        const ng = document.getElementById('new-match-group');
+        if (ng) {
+          ng.innerHTML = groups.map(function (g) { return '<option value="' + g + '">Grupp ' + g + '</option>'; }).join('') +
+            '<option value="Slutspel">Slutspel</option>';
+        }
+        const tg = document.getElementById('new-team-group');
+        if (tg) tg.innerHTML = groups.map(function (g) { return '<option value="' + g + '">Grupp ' + g + '</option>'; }).join('');
+        const tl = document.getElementById('new-team-locker');
+        if (tl) tl.innerHTML = appState.config.lockers.map(function (l) { return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join('');
+      }
+
+      window.renderSchedule = function () {
+        const groups = getActiveGroups();
+        document.getElementById('standings-grid').innerHTML = groups.map(function (g) {
+          return '<div class="card">' +
+            '<div class="card-header"><h3>Grupp ' + g + '</h3><span class="badge badge-gold">Tabell</span></div>' +
+            renderStandingsTableHtml(calculateStandings(g)) +
+            '</div>';
+        }).join('');
+
+        const fGroup = document.getElementById('filter-group').value;
+        const fTeam = document.getElementById('filter-team').value;
+        const fPitch = document.getElementById('filter-pitch').value;
+
+        const filtered = appState.matches.filter(function (m) {
+          if (fGroup !== 'ALL' && m.group !== fGroup) return false;
+          if (fTeam !== 'ALL' && m.home !== fTeam && m.away !== fTeam) return false;
+          if (fPitch !== 'ALL' && m.pitch !== fPitch) return false;
+          return true;
+        }).sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+
+        document.getElementById('match-count-label').textContent = 'Visar ' + filtered.length + ' matcher';
+
+        const ml = document.getElementById('match-list');
+        if (!filtered.length) {
+          ml.innerHTML = '<div class="card"><div class="card-body" style="color:var(--text-muted); text-align:center;">Inga matcher matchar valt filter.</div></div>';
+          return;
+        }
+
+        ml.innerHTML = filtered.map(function (m) {
+          const isLive = m.status === 'Pågår';
+          const scoreText = m.status === 'Kommande' ? '-' : (m.homeScore + ' – ' + m.awayScore);
+          const statusBadge = isLive
+            ? '<span class="badge badge-live"><span class="dot dot-red"></span> Pågår</span>'
+            : (m.status === 'Slut'
+              ? '<span class="badge badge-sync-ok">Slut</span>'
+              : '<span class="badge">Kommande</span>');
+
+          return '<div class="match-row ' + (isLive ? 'is-live' : '') + '">' +
+            '<div><div class="match-time">' + esc(m.time) + '</div><div class="match-meta">' + esc(m.pitch) + ' &bull; ' + (m.group === 'Slutspel' ? 'Slutspel' : 'Gr. ' + esc(m.group)) + '</div></div>' +
+            '<div class="match-team home">' + esc(m.home) + '</div>' +
+            '<div class="match-score">' + scoreText + '</div>' +
+            '<div class="match-team away">' + esc(m.away) + '</div>' +
+            '<div class="match-status">' + statusBadge + '</div>' +
+            '</div>';
+        }).join('');
+      };
+
+      function renderProgram() {
+        const sorted = appState.program.slice().sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+        document.getElementById('program-list').innerHTML = sorted.map(function (p) {
+          return '<div class="timeline-item">' +
+            '<div class="timeline-time">' + esc(p.time) + '</div>' +
+            '<div><h3 style="font-size:1rem; font-weight:700;">' + esc(p.title) + '</h3>' +
+            '<p style="font-size:0.875rem; color:var(--text-muted); margin-top:0.15rem;">' + esc(p.desc) + '</p></div></div>';
+        }).join('');
+      }
+
+      function renderLockers() {
+        document.getElementById('locker-grid').innerHTML = appState.config.lockers.map(function (lk) {
+          const assigned = appState.teams.filter(function (t) { return t.locker === lk; });
+          const inner = assigned.length
+            ? assigned.map(function (t) {
+                return '<div style="display:flex; justify-content:space-between; align-items:center; padding:0.45rem 0; border-bottom:1px solid var(--border);">' +
+                  '<strong style="font-size:0.9rem;">' + esc(t.name) + '</strong>' +
+                  '<span class="locker-tag">Grupp ' + esc(t.group) + '</span></div>';
+              }).join('')
+            : '<p style="font-size:0.85rem; color:var(--text-muted);">Ledigt / Ej tilldelat</p>';
+          return '<div class="card"><div class="card-header"><h3>&#128682; ' + esc(lk) + '</h3><span class="badge">' + assigned.length + ' lag</span></div><div class="card-body">' + inner + '</div></div>';
+        }).join('');
+      }
+
+      function renderLunch() {
+        document.getElementById('lunch-grid').innerHTML = appState.lunch.map(function (item) {
+          return '<div class="card"><div class="card-body">' +
+            '<span class="lunch-discount">' + esc(item.badge) + '</span>' +
+            '<h3 style="font-size:1.1rem; font-weight:800; margin-bottom:0.35rem;">' + esc(item.name) + '</h3>' +
+            '<p style="font-size:0.875rem; color:var(--text); margin-bottom:0.75rem;">' + esc(item.offer) + '</p>' +
+            '<div style="font-size:0.8rem; color:var(--text-muted); border-top:1px solid var(--border); padding-top:0.6rem;">' +
+            '&#128205; ' + esc(item.address) + '<br/>&#128336; ' + esc(item.hours) + '</div></div></div>';
+        }).join('');
+      }
+
+      function renderAdminPanel() {
+        const groups = getActiveGroups();
+
+        const sortedM = appState.matches.slice().sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+        document.getElementById('admin-matches-list').innerHTML = sortedM.map(function (m) {
+          return '<div class="admin-match-row">' +
+            '<div class="flex items-center gap-1 flex-wrap">' +
+              '<input type="text" value="' + esc(m.time) + '" style="width:72px; text-align:center; font-weight:700;" onchange="updateMatchField(\'' + m.id + '\',\'time\',this.value)" />' +
+              '<select onchange="updateMatchField(\'' + m.id + '\',\'pitch\',this.value)">' +
+                appState.config.pitches.map(function (p) { return '<option value="' + esc(p) + '"' + (m.pitch === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') +
+              '</select>' +
+              '<span class="badge badge-tjust">' + (m.group === 'Slutspel' ? 'Slutspel' : 'Gr. ' + esc(m.group)) + '</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-1 flex-wrap" style="font-weight:700;">' +
+              '<span>' + esc(m.home) + '</span>' +
+              '<span class="score-control">' +
+                '<button class="btn-score" onclick="adjustScore(\'' + m.id + '\',\'home\',-1)">-</button>' +
+                '<span class="tabular" style="min-width:20px; text-align:center;">' + m.homeScore + '</span>' +
+                '<button class="btn-score" onclick="adjustScore(\'' + m.id + '\',\'home\',1)">+</button>' +
+              '</span>' +
+              '<span>–</span>' +
+              '<span class="score-control">' +
+                '<button class="btn-score" onclick="adjustScore(\'' + m.id + '\',\'away\',-1)">-</button>' +
+                '<span class="tabular" style="min-width:20px; text-align:center;">' + m.awayScore + '</span>' +
+                '<button class="btn-score" onclick="adjustScore(\'' + m.id + '\',\'away\',1)">+</button>' +
+              '</span>' +
+              '<span>' + esc(m.away) + '</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-1">' +
+              '<select onchange="updateMatchField(\'' + m.id + '\',\'status\',this.value)">' +
+                ['Kommande', 'Pågår', 'Slut'].map(function (s) { return '<option value="' + s + '"' + (m.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+              '</select>' +
+              '<button class="btn btn-danger btn-sm" onclick="deleteMatch(\'' + m.id + '\')">Ta bort</button>' +
+            '</div></div>';
+        }).join('');
+
+        document.getElementById('admin-teams-tbody').innerHTML = appState.teams.map(function (t) {
+          return '<tr>' +
+            '<td style="font-weight:700;">' + esc(t.name) + '</td>' +
+            '<td><select onchange="updateTeamField(\'' + t.id + '\',\'group\',this.value)">' +
+              groups.map(function (g) { return '<option value="' + g + '"' + (t.group === g ? ' selected' : '') + '>Grupp ' + g + '</option>'; }).join('') +
+            '</select></td>' +
+            '<td><select onchange="updateTeamField(\'' + t.id + '\',\'locker\',this.value)">' +
+              appState.config.lockers.map(function (l) { return '<option value="' + esc(l) + '"' + (t.locker === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') +
+            '</select></td>' +
+            '<td class="text-right"><button class="btn btn-danger btn-sm" onclick="deleteTeam(\'' + t.id + '\')">Ta bort</button></td></tr>';
+        }).join('');
+
+        document.getElementById('admin-program-list').innerHTML = appState.program.slice().sort(function (a, b) {
+          return String(a.time).localeCompare(String(b.time));
+        }).map(function (p) {
+          return '<div class="admin-match-row">' +
+            '<input type="text" value="' + esc(p.time) + '" style="width:74px; text-align:center; font-weight:700;" onchange="updateProgramField(\'' + p.id + '\',\'time\',this.value)" />' +
+            '<input type="text" value="' + esc(p.title) + '" style="flex:1; min-width:160px; font-weight:700;" onchange="updateProgramField(\'' + p.id + '\',\'title\',this.value)" />' +
+            '<input type="text" value="' + esc(p.desc) + '" style="flex:2; min-width:200px;" onchange="updateProgramField(\'' + p.id + '\',\'desc\',this.value)" />' +
+            '<button class="btn btn-danger btn-sm" onclick="deleteProgram(\'' + p.id + '\')">Ta bort</button></div>';
+        }).join('');
+
+        document.getElementById('admin-lunch-list').innerHTML = appState.lunch.map(function (l) {
+          return '<div class="card"><div class="card-body"><div class="form-grid">' +
+            '<div class="field"><label>Restaurang</label><input type="text" value="' + esc(l.name) + '" onchange="updateLunchField(\'' + l.id + '\',\'name\',this.value)" /></div>' +
+            '<div class="field"><label>Rabatt</label><input type="text" value="' + esc(l.badge) + '" onchange="updateLunchField(\'' + l.id + '\',\'badge\',this.value)" /></div>' +
+            '<div class="field"><label>Adress</label><input type="text" value="' + esc(l.address) + '" onchange="updateLunchField(\'' + l.id + '\',\'address\',this.value)" /></div>' +
+            '<div class="field"><label>Öppettider</label><input type="text" value="' + esc(l.hours) + '" onchange="updateLunchField(\'' + l.id + '\',\'hours\',this.value)" /></div>' +
+            '<div class="field" style="grid-column: 1 / -1;"><label>Erbjudande</label><input type="text" value="' + esc(l.offer) + '" onchange="updateLunchField(\'' + l.id + '\',\'offer\',this.value)" /></div>' +
+          '</div><div class="mt-1 text-right"><button class="btn btn-danger btn-sm" onclick="deleteLunch(\'' + l.id + '\')">Ta bort erbjudande</button></div></div></div>';
+        }).join('');
+
+        document.getElementById('cfg-format').value = appState.config.format;
+        document.getElementById('cfg-duration').value = appState.config.matchDuration;
+        document.getElementById('cfg-start-time').value = appState.config.startTime;
+        document.getElementById('cfg-pause').value = appState.config.pauseMinutes;
+        document.getElementById('cfg-groups').value = String(appState.config.numGroups);
+        document.getElementById('cfg-playoff').value = appState.config.playoffFormat;
+
+        document.getElementById('cfg-pitches-list').innerHTML = appState.config.pitches.map(function (p, i) {
+          return '<div class="flex items-center justify-between gap-1">' +
+            '<input type="text" value="' + esc(p) + '" style="flex:1;" onchange="renamePitch(' + i + ',this.value)" />' +
+            '<button class="btn btn-danger btn-sm" onclick="deletePitch(' + i + ')">Ta bort</button></div>';
+        }).join('');
+
+        document.getElementById('cfg-lockers-list').innerHTML = appState.config.lockers.map(function (l, i) {
+          return '<div class="flex items-center justify-between gap-1">' +
+            '<input type="text" value="' + esc(l) + '" style="flex:1;" onchange="renameLocker(' + i + ',this.value)" />' +
+            '<button class="btn btn-danger btn-sm" onclick="deleteLocker(' + i + ')">Ta bort</button></div>';
+        }).join('');
+      }
+
+      // Big screen
+      function renderBigScreen() {
+        const active = getActiveGroups();
+        if (active.indexOf(bsGroup) < 0) bsGroup = active[0];
+
+        const relevant = appState.matches.filter(function (m) {
+          return m.status === 'Pågår' || m.status === 'Kommande';
+        }).sort(function (a, b) {
+          if (a.status === 'Pågår' && b.status !== 'Pågår') return -1;
+          if (a.status !== 'Pågår' && b.status === 'Pågår') return 1;
+          return String(a.time).localeCompare(String(b.time));
+        }).slice(0, 6);
+
+        document.getElementById('bs-matches').innerHTML = relevant.length
+          ? relevant.map(function (m) {
+              const live = m.status === 'Pågår';
+              return '<div class="bs-match-card ' + (live ? 'is-live' : '') + '">' +
+                '<div><div class="tabular">' + esc(m.time) + '</div><div style="font-size:0.75rem; color:var(--text-muted);">' + esc(m.pitch) + '</div></div>' +
+                '<div style="text-align:right;">' + esc(m.home) + '</div>' +
+                '<div class="bs-score">' + (live ? m.homeScore + ' – ' + m.awayScore : 'vs') + '</div>' +
+                '<div>' + esc(m.away) + '</div></div>';
+            }).join('')
+          : '<div class="card"><div class="card-body">Alla matcher är färdigspelade.</div></div>';
+
+        document.getElementById('bs-table-title').textContent = 'Grupp ' + bsGroup;
+        document.getElementById('bs-dots').innerHTML = active.map(function (g) {
+          return '<button class="btn btn-sm ' + (g === bsGroup ? 'btn-primary' : 'btn-secondary') + '" onclick="setBsGroup(\'' + g + '\')">' + g + '</button>';
+        }).join('');
+        document.getElementById('bs-table').innerHTML = renderStandingsTableHtml(calculateStandings(bsGroup));
+      }
+
+      window.setBsGroup = function (g) { bsGroup = g; renderBigScreen(); };
+
+      window.toggleBigScreen = function (show) {
+        const el = document.getElementById('bigscreen-overlay');
+        if (show) {
+          el.classList.add('active');
+          renderBigScreen();
+          clearInterval(bsRotateTimer);
+          bsRotateTimer = setInterval(function () {
+            const groups = getActiveGroups();
+            bsGroup = groups[(groups.indexOf(bsGroup) + 1) % groups.length];
+            renderBigScreen();
+          }, 7000);
+        } else {
+          el.classList.remove('active');
+          clearInterval(bsRotateTimer);
+        }
+      };
+
+      function refreshAll() {
+        updateHeaderInfo();
+        populateFiltersAndSelects();
+        renderSchedule();
+        renderProgram();
+        renderLockers();
+        renderLunch();
+        if (currentUser) renderAdminPanel();
+        if (document.getElementById('bigscreen-overlay').classList.contains('active')) renderBigScreen();
+      }
+
+      // Admin Auth (Supabase)
+      window.handleAdminLogin = async function (e) {
+        e.preventDefault();
+        const errBox = document.getElementById('login-error');
+        const btn = document.getElementById('login-submit-btn');
+        errBox.style.display = 'none';
+
+        if (!supabaseClient) {
+          errBox.textContent = 'Kunde inte ansluta till Supabase. Kontrollera internetanslutningen.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        const email = document.getElementById('admin-email').value.trim();
+        const password = document.getElementById('admin-password').value;
+        btn.disabled = true;
+        btn.textContent = 'Loggar in...';
+
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
+          if (error) {
+            errBox.textContent = 'Fel e-post eller lösenord (' + error.message + ').';
+            errBox.style.display = 'block';
+          } else if (data && data.user) {
+            currentUser = data.user;
+            document.getElementById('admin-password').value = '';
+            updateAdminAuthUI();
+            showToast('Inloggad som administratör!');
+          }
+        } catch (err) {
+          errBox.textContent = 'Ett fel uppstod vid inloggning.';
+          errBox.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Logga in';
+        }
+      };
+
+      window.handleAdminLogout = async function () {
+        if (supabaseClient) await supabaseClient.auth.signOut();
+        currentUser = null;
+        updateAdminAuthUI();
+        showToast('Utloggad.');
+      };
+
+      window.confirmResetDemo = function () {
+        openConfirmModal(
+          'Återställ demodata?',
+          'Detta ersätter nuvarande spelschema, lag, program och erbjudanden med standardexempel.',
+          function () {
+            appState = clone(DEFAULT_STATE);
+            persist();
+            refreshAll();
+            showToast('Demodata återställd.');
+          }
+        );
+      };
+
+      // Admin CRUD
+      window.adjustScore = function (id, side, delta) {
+        const m = appState.matches.find(function (x) { return x.id === id; });
+        if (!m) return;
+        if (side === 'home') m.homeScore = Math.max(0, (Number(m.homeScore) || 0) + delta);
+        else m.awayScore = Math.max(0, (Number(m.awayScore) || 0) + delta);
+        if (m.status === 'Kommande') m.status = 'Pågår';
+        persist();
+        refreshAll();
+      };
+
+      window.updateMatchField = function (id, key, val) {
+        const m = appState.matches.find(function (x) { return x.id === id; });
+        if (!m) return;
+        m[key] = val;
+        persist();
+        refreshAll();
+        showToast('Match uppdaterad.');
+      };
+
+      window.deleteMatch = function (id) {
+        appState.matches = appState.matches.filter(function (x) { return x.id !== id; });
+        persist();
+        refreshAll();
+        showToast('Match borttagen.');
+      };
+
+      window.handleAddMatch = function (e) {
+        e.preventDefault();
+        appState.matches.push({
+          id: 'm_' + Date.now(),
+          time: document.getElementById('new-match-time').value.trim(),
+          pitch: document.getElementById('new-match-pitch').value,
+          group: document.getElementById('new-match-group').value,
+          home: document.getElementById('new-match-home').value,
+          away: document.getElementById('new-match-away').value,
+          homeScore: 0,
+          awayScore: 0,
+          status: 'Kommande'
+        });
+        persist();
+        refreshAll();
+        showToast('Ny match tillagd.');
+      };
+
+      window.handleAddTeam = function (e) {
+        e.preventDefault();
+        const input = document.getElementById('new-team-name');
+        const name = input.value.trim();
+        if (!name) return;
+        appState.teams.push({
+          id: 't_' + Date.now(),
+          name: name,
+          group: document.getElementById('new-team-group').value,
+          locker: document.getElementById('new-team-locker').value
+        });
+        input.value = '';
+        persist();
+        refreshAll();
+        showToast('Laget "' + name + '" tillagt.');
+      };
+
+      window.updateTeamField = function (id, key, val) {
+        const t = appState.teams.find(function (x) { return x.id === id; });
+        if (!t) return;
+        t[key] = val;
+        persist();
+        refreshAll();
+      };
+
+      window.deleteTeam = function (id) {
+        appState.teams = appState.teams.filter(function (x) { return x.id !== id; });
+        persist();
+        refreshAll();
+        showToast('Lag borttaget.');
+      };
+
+      window.handleAddProgram = function (e) {
+        e.preventDefault();
+        appState.program.push({
+          id: 'p_' + Date.now(),
+          time: document.getElementById('new-prog-time').value.trim(),
+          title: document.getElementById('new-prog-title').value.trim(),
+          desc: document.getElementById('new-prog-desc').value.trim()
+        });
+        document.getElementById('new-prog-title').value = '';
+        document.getElementById('new-prog-desc').value = '';
+        persist();
+        refreshAll();
+        showToast('Programpunkt tillagd.');
+      };
+
+      window.updateProgramField = function (id, key, val) {
+        const p = appState.program.find(function (x) { return x.id === id; });
+        if (!p) return;
+        p[key] = val;
+        persist();
+        refreshAll();
+      };
+
+      window.deleteProgram = function (id) {
+        appState.program = appState.program.filter(function (x) { return x.id !== id; });
+        persist();
+        refreshAll();
+        showToast('Programpunkt borttagen.');
+      };
+
+      window.handleAddLunch = function (e) {
+        e.preventDefault();
+        appState.lunch.push({
+          id: 'l_' + Date.now(),
+          name: document.getElementById('new-lunch-name').value.trim(),
+          badge: document.getElementById('new-lunch-badge').value.trim(),
+          address: document.getElementById('new-lunch-address').value.trim(),
+          hours: document.getElementById('new-lunch-hours').value.trim(),
+          offer: document.getElementById('new-lunch-offer').value.trim()
+        });
+        e.target.reset();
+        persist();
+        refreshAll();
+        showToast('Restaurangerbjudande tillagt.');
+      };
+
+      window.updateLunchField = function (id, key, val) {
+        const l = appState.lunch.find(function (x) { return x.id === id; });
+        if (!l) return;
+        l[key] = val;
+        persist();
+        refreshAll();
+      };
+
+      window.deleteLunch = function (id) {
+        appState.lunch = appState.lunch.filter(function (x) { return x.id !== id; });
+        persist();
+        refreshAll();
+        showToast('Erbjudande borttaget.');
+      };
+
+      window.updateConfig = function (key, val) {
+        appState.config[key] = val;
+        if (key === 'numGroups') {
+          const active = getActiveGroups();
+          appState.teams.forEach(function (t) {
+            if (active.indexOf(t.group) < 0) t.group = active[active.length - 1];
+          });
+        }
+        persist();
+        refreshAll();
+        showToast('Inställning sparad.');
+      };
+
+      window.handleAddPitch = function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('new-pitch-name');
+        const name = inp.value.trim();
+        if (!name || appState.config.pitches.indexOf(name) >= 0) return;
+        appState.config.pitches.push(name);
+        inp.value = '';
+        persist();
+        refreshAll();
+        showToast('Plan tillagd.');
+      };
+
+      window.renamePitch = function (idx, newName) {
+        const n = newName.trim();
+        if (!n) return;
+        const old = appState.config.pitches[idx];
+        appState.config.pitches[idx] = n;
+        appState.matches.forEach(function (m) { if (m.pitch === old) m.pitch = n; });
+        persist();
+        refreshAll();
+      };
+
+      window.deletePitch = function (idx) {
+        if (appState.config.pitches.length <= 1) { showToast('Minst en plan krävs.'); return; }
+        appState.config.pitches.splice(idx, 1);
+        persist();
+        refreshAll();
+      };
+
+      window.handleAddLocker = function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('new-locker-name');
+        const name = inp.value.trim();
+        if (!name || appState.config.lockers.indexOf(name) >= 0) return;
+        appState.config.lockers.push(name);
+        inp.value = '';
+        persist();
+        refreshAll();
+        showToast('Omklädningsrum tillagt.');
+      };
+
+      window.renameLocker = function (idx, newName) {
+        const n = newName.trim();
+        if (!n) return;
+        const old = appState.config.lockers[idx];
+        appState.config.lockers[idx] = n;
+        appState.teams.forEach(function (t) { if (t.locker === old) t.locker = n; });
+        persist();
+        refreshAll();
+      };
+
+      window.deleteLocker = function (idx) {
+        if (appState.config.lockers.length <= 1) { showToast('Minst ett omklädningsrum krävs.'); return; }
+        const removed = appState.config.lockers[idx];
+        appState.config.lockers.splice(idx, 1);
+        appState.teams.forEach(function (t) {
+          if (t.locker === removed) t.locker = appState.config.lockers[0];
+        });
+        persist();
+        refreshAll();
+      };
+
+      function parseMinutes(hhmm) {
+        const parts = String(hhmm || '09:00').split(':');
+        return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+      }
+
+      function formatMinutes(total) {
+        const w = ((total % 1440) + 1440) % 1440;
+        return String(Math.floor(w / 60)).padStart(2, '0') + ':' + String(w % 60).padStart(2, '0');
+      }
+
+      function getDurationMins(dur) {
+        const p = String(dur || '2x15').toLowerCase().split('x');
+        if (p.length === 2) {
+          const halves = parseInt(p[0], 10) || 1;
+          const mins = parseInt(p[1], 10) || 15;
+          return halves * mins + (halves > 1 ? 5 : 0);
+        }
+        return 30;
+      }
+
+      window.confirmGenerateSchedule = function () {
+        openConfirmModal(
+          'Autogenerera spelschema?',
+          'Nuvarande matcher ersätts med ett nygenererat gruppspel och slutspel baserat på dina inställningar.',
+          generateSchedule
+        );
+      };
+
+      function generateSchedule() {
+        const groups = getActiveGroups();
+        const pitches = appState.config.pitches.length ? appState.config.pitches : ['Plan 1'];
+        const slot = getDurationMins(appState.config.matchDuration) + (parseInt(appState.config.pauseMinutes, 10) || 10);
+        let curMin = parseMinutes(appState.config.startTime);
+
+        const pairs = [];
+        groups.forEach(function (g) {
+          const gt = appState.teams.filter(function (t) { return t.group === g; }).map(function (t) { return t.name; });
+          for (let i = 0; i < gt.length; i++) {
+            for (let j = i + 1; j < gt.length; j++) {
+              pairs.push({ group: g, home: gt[i], away: gt[j] });
+            }
+          }
+        });
+
+        const generated = [];
+        let pIdx = 0;
+        let counter = 1;
+        pairs.forEach(function (pair) {
+          generated.push({
+            id: 'gen_' + (counter++),
+            time: formatMinutes(curMin),
+            pitch: pitches[pIdx],
+            group: pair.group,
+            home: pair.home,
+            away: pair.away,
+            homeScore: 0,
+            awayScore: 0,
+            status: 'Kommande'
+          });
+          pIdx++;
+          if (pIdx >= pitches.length) {
+            pIdx = 0;
+            curMin += slot;
+          }
+        });
+
+        if (pIdx !== 0) curMin += slot;
+        curMin += 20;
+
+        function addPO(home, away, idx) {
+          generated.push({
+            id: 'gen_' + (counter++),
+            time: formatMinutes(curMin),
+            pitch: pitches[idx % pitches.length],
+            group: 'Slutspel',
+            home: home,
+            away: away,
+            homeScore: 0,
+            awayScore: 0,
+            status: 'Kommande'
+          });
+        }
+
+        const pf = appState.config.playoffFormat;
+        if (pf === 'a_playoff') {
+          if (groups.length >= 2) {
+            addPO('1:a Grupp A', '2:a Grupp B', 0);
+            addPO('1:a Grupp B', '2:a Grupp A', 1);
+            curMin += slot;
+          }
+          addPO(groups.length >= 2 ? 'Vinnare Semi 1' : '1:a Grupp A', groups.length >= 2 ? 'Vinnare Semi 2' : '2:a Grupp A', 0);
+        } else if (pf === 'ab_playoff') {
+          addPO('1:a Grupp A', groups.length >= 2 ? '2:a Grupp B' : '4:a Grupp A', 0);
+          if (groups.length >= 2) addPO('1:a Grupp B', '2:a Grupp A', 1);
+          curMin += slot;
+          addPO('3:a Grupp A', groups.length >= 2 ? '4:a Grupp B' : '5:a Grupp A', 0);
+          if (groups.length >= 2) addPO('3:a Grupp B', '4:a Grupp A', 1);
+          curMin += slot;
+          addPO('Vinnare A-Semi 1', 'Vinnare A-Semi 2', 0);
+          addPO('Vinnare B-Semi 1', 'Vinnare B-Semi 2', 1);
+        } else if (pf === 'direct_final') {
+          addPO('1:a Grupp A', groups.length >= 2 ? '1:a Grupp B' : '2:a Grupp A', 0);
+        } else if (pf === 'bronze_final') {
+          addPO('2:a Grupp A', groups.length >= 2 ? '2:a Grupp B' : '3:a Grupp A', 1);
+          addPO('1:a Grupp A', groups.length >= 2 ? '1:a Grupp B' : '2:a Grupp A', 0);
+        }
+
+        appState.matches = generated;
+        persist();
+        refreshAll();
+        switchAdminSub('matches');
+        showToast('Nytt spelschema genererat (' + generated.length + ' matcher)!');
+      }
+
+      // Init
+      document.addEventListener('DOMContentLoaded', function () {
+        updateClocks();
+        setInterval(updateClocks, 10000);
+        refreshAll();
+        initSupabase();
+      });
+    })();
+  </script>
+</body>
+</html>
